@@ -121,7 +121,9 @@ public final class EggRateCommand {
 		NaturalDropSavedData data = NaturalDropSavedData.get(ctx.getSource().getLevel());
 		data.resetAllEggRatesToDefaults();
 		ctx.getSource().sendSuccess(
-			() -> Component.literal("Reset all egg drop rates to category bases (player 100%, passive 10%, hostile 5%, boss 1%)."),
+			() -> Component.literal(
+				"Reset all egg drop rates to bases (player 1000‰; other spawn-egg mobs 25‰ / 2.5%, the vanilla wither-skeleton-skull chance)."
+			),
 			true
 		);
 		return 1;

@@ -52,25 +52,27 @@ public final class HelpCommand {
 		String about = "=== About ===\n"
 			+ "Natural Mob Drops: spawn eggs and mob heads on player kills (separate rolls). "
 			+ "All commands apply world-wide (same settings in Overworld, Nether, End, and other dimensions).\n"
-			+ "Reset bases (permille): player 1000‰ (100%), passive 100‰ (10%), hostile 50‰ (5%), boss 10‰ (1%). "
-			+ "Bosses: ender dragon, wither, warden, elder guardian. Heads use the same tiers then scale ~10× rarer, "
-			+ "except vanilla block skulls that normally need a charged creeper (zombie family, creeper, skeleton family, wither skeleton, piglin family): those default to 0‰ so you still use vanilla; raise with heads change_rate if you want drops on kill.\n"
+			+ "Reset bases (permille): player eggs 1000‰ (100%); every other egg and every mob head uses 25‰ (2.5%), "
+			+ "the vanilla 26.1.2 wither skeleton skull unenchanted chance (Looting is not applied; experience_modifier may add killer XP level). "
+			+ "Vanilla charged-creeper unique heads (piglin, creeper, skeleton, wither skeleton, zombie) do not get an extra NMD head unless "
+			+ "the charged_creeper_vanilla_heads group is enabled (default off).\n"
 			+ "/" + root + " help about — this text\n"
 			+ "/" + root + " help status — egg/head/loot-item overrides, spawner, toggles, dragon drops\n"
 			+ "/" + root + " change_drop_rate <mob> <egg|head|<item>> <0-5> — egg/head: N× natural chance; <item>: N× that item from vanilla death loot (0 = none, 1 = natural)\n"
 			+ "/" + root + " eggs change_rate reset — reset all egg rates to bases\n"
 			+ "/" + root + " eggs change_rate <0-1000> — set egg permille for every spawn-egg mob type\n"
-			+ "/" + root + " eggs change_rate group <farm_animals|ocean_fish|tameable_animals|hostile_mobs|boss_mobs> reset — reset that group\n"
+			+ "/" + root + " eggs change_rate group <farm_animals|ocean_fish|tameable_animals|hostile_mobs|boss_mobs|charged_creeper_vanilla_heads> reset — reset that group\n"
 			+ "/" + root + " eggs change_rate group <…> <0-1000> — set egg permille for every mob in the group that has a spawn egg\n"
 			+ "/" + root + " eggs change_rate mob <mob> reset — reset one mob’s egg rate\n"
 			+ "/" + root + " eggs change_rate mob <mob> <0-1000> — set egg permille (needs *_spawn_egg)\n"
 			+ "/" + root + " heads change_rate reset — reset all head rates to bases\n"
 			+ "/" + root + " heads change_rate <0-1000> — set head permille for every linked-head mob type\n"
-			+ "/" + root + " heads change_rate group <farm_animals|ocean_fish|tameable_animals|hostile_mobs|boss_mobs> reset — reset that group\n"
+			+ "/" + root + " heads change_rate group <farm_animals|ocean_fish|tameable_animals|hostile_mobs|boss_mobs|charged_creeper_vanilla_heads> reset — reset that group\n"
 			+ "/" + root + " heads change_rate group <…> <0-1000> — set head permille for every mob in the group that has a linked head\n"
 			+ "/" + root + " heads change_rate mob <mob> reset — reset one mob’s head rate\n"
 			+ "/" + root + " heads change_rate mob <mob> <0-1000> — set head permille\n"
 			+ "/" + root + " heads player_drop [true|false] — omit true|false to flip; when on, player deaths always drop their head (no permille)\n"
+			+ "/" + root + " heads charged_creeper_vanilla [true|false] — omit to flip; when on, piglin/creeper/skeleton/wither skeleton/zombie get extra NMD heads at the wither-skull rate (default off)\n"
 			+ "/" + root + " spawner silk_touchable [true|false] — omit to flip; silk spawner (iron/diamond/netherite pick + Silk)\n"
 			+ "/" + root + " experience_modifier [true|false] — omit to flip; when on (default), permille rolls add killer XP level (capped at 1000‰)\n"
 			+ "/" + root + " dragon_drops drops_elytra|drops_new_egg|drops_heads [true|false] — omit to flip (world-wide; any dimension)\n"
@@ -159,6 +161,8 @@ public final class HelpCommand {
 
 	private static void appendToggleBody(MutableComponent root, NaturalDropSavedData data) {
 		root.append(toggleLine("Player victim heads (no roll): ", data.isPlayerHeadDrops()));
+		root.append(Component.literal("\n"));
+		root.append(toggleLine("Charged-creeper vanilla extra heads: ", data.isChargedCreeperVanillaHeads()));
 		root.append(Component.literal("\n"));
 		root.append(toggleLine("Experience modifier (level + permille): ", data.isExperienceModifier()));
 		root.append(Component.literal("\n"));

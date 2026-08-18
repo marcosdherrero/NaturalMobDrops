@@ -21,10 +21,11 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.EntityType;
 
 import net.berkle.naturalmobdrops.ModConstants;
+import net.berkle.naturalmobdrops.data.HeadRateDefaults;
 import net.berkle.naturalmobdrops.data.NaturalDropSavedData;
 import net.berkle.naturalmobdrops.head.MobHeadItems;
 
-/** {@code heads change_rate …}, {@code heads change_rate group …}, and {@code heads player_drop …}. */
+/** {@code heads change_rate …}, {@code heads change_rate group …}, {@code heads player_drop …}, and {@code heads charged_creeper_vanilla …}. */
 public final class HeadRateCommand {
 
 	private HeadRateCommand() {
@@ -60,6 +61,13 @@ public final class HeadRateCommand {
 					.executes(HeadRateCommand::togglePlayerDrops)
 					.then(Commands.literal("true").executes(HeadRateCommand::executePlayerDropsTrue))
 					.then(Commands.literal("false").executes(HeadRateCommand::executePlayerDropsFalse))
+			)
+			.then(
+				Commands.literal("charged_creeper_vanilla")
+					.requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+					.executes(HeadRateCommand::toggleChargedCreeperVanilla)
+					.then(Commands.literal("true").executes(HeadRateCommand::executeChargedCreeperVanillaTrue))
+					.then(Commands.literal("false").executes(HeadRateCommand::executeChargedCreeperVanillaFalse))
 			);
 	}
 
@@ -147,11 +155,41 @@ public final class HeadRateCommand {
 		return 1;
 	}
 
+	private static int toggleChargedCreeperVanilla(CommandContext<CommandSourceStack> ctx) {
+		NaturalDropSavedData data = NaturalDropSavedData.get(ctx.getSource().getLevel());
+		return setChargedCreeperVanilla(ctx, !data.isChargedCreeperVanillaHeads());
+	}
+
+	private static int executeChargedCreeperVanillaTrue(CommandContext<CommandSourceStack> ctx) {
+		return setChargedCreeperVanilla(ctx, true);
+	}
+
+	private static int executeChargedCreeperVanillaFalse(CommandContext<CommandSourceStack> ctx) {
+		return setChargedCreeperVanilla(ctx, false);
+	}
+
+	private static int setChargedCreeperVanilla(CommandContext<CommandSourceStack> ctx, boolean enabled) {
+		NaturalDropSavedData data = NaturalDropSavedData.get(ctx.getSource().getLevel());
+		data.setChargedCreeperVanillaHeads(enabled);
+		ctx.getSource().sendSuccess(
+			() -> Component.literal(
+				enabled
+					? "Charged-creeper vanilla heads: ON — piglin, creeper, skeleton, wither skeleton, and zombie can drop extra NMD heads at the configured (wither-skull) rate."
+					: "Charged-creeper vanilla heads: OFF — those five mobs do not drop extra NMD heads (vanilla charged-creeper heads still apply)."
+			),
+			true
+		);
+		return 1;
+	}
+
 	private static int executeResetAll(CommandContext<CommandSourceStack> ctx) {
 		NaturalDropSavedData data = NaturalDropSavedData.get(ctx.getSource().getLevel());
 		data.resetAllHeadRatesToDefaults();
 		ctx.getSource().sendSuccess(
-			() -> Component.literal("Reset all head drop rates to category-derived bases (same tiers as eggs, ~10× rarer; vanilla charged-creeper skull mobs at 0‰)."),
+			() -> Component.literal(
+				"Reset all head drop rates to the vanilla wither-skeleton-skull chance (25‰ / 2.5%). "
+					+ "Charged-creeper vanilla heads stay gated by heads charged_creeper_vanilla (default off)."
+			),
 			true
 		);
 		return 1;
@@ -196,9 +234,14 @@ public final class HeadRateCommand {
 		}
 		NaturalDropSavedData data = NaturalDropSavedData.get(ctx.getSource().getLevel());
 		data.resetHeadToBase(id, type.getCategory());
-		int now = data.getHeadPermille(id, type.getCategory());
+		int stored = HeadRateDefaults.baseFor(id, type.getCategory());
+		boolean gated = HeadRateDefaults.isChargedCreeperVanillaHead(id) && !data.isChargedCreeperVanillaHeads();
 		ctx.getSource().sendSuccess(
-			() -> Component.literal("Reset " + id + " head rate to base: " + now + "‰."),
+			() -> Component.literal(
+				gated
+					? "Reset " + id + " head rate to base: " + stored + "‰ (no extra NMD head until heads charged_creeper_vanilla is on)."
+					: "Reset " + id + " head rate to base: " + stored + "‰."
+			),
 			true
 		);
 		return 1;

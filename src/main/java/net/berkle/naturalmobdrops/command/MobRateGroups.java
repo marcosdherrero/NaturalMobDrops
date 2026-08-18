@@ -11,12 +11,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
 import net.berkle.naturalmobdrops.data.EggRateDefaults;
+import net.berkle.naturalmobdrops.data.HeadRateDefaults;
 import net.berkle.naturalmobdrops.egg.SpawnEggItems;
 import net.berkle.naturalmobdrops.head.MobHeadItems;
 
 /**
- * Bulk rate groups: farm animals, ocean fish, tameable mobs, hostile monsters, and boss mobs. Hostile/boss are derived
- * from {@link MobCategory} and {@link EggRateDefaults#isBossMob(Identifier)}; curated sets use {@code minecraft} ids only.
+ * Bulk rate groups: farm animals, ocean fish, tameable mobs, hostile monsters, boss mobs, and the vanilla charged-creeper
+ * unique-head set (piglin, creeper, skeleton, wither skeleton, zombie). Hostile/boss are derived from {@link MobCategory}
+ * and {@link EggRateDefaults#isBossMob(Identifier)}; curated sets use {@code minecraft} ids only. The charged-creeper
+ * vanilla-head group is additive with the others (those five mobs are also hostile).
  */
 public final class MobRateGroups {
 
@@ -28,7 +31,8 @@ public final class MobRateGroups {
 		OCEAN_FISH("ocean_fish"),
 		TAMEABLE_ANIMALS("tameable_animals"),
 		HOSTILE_MOBS("hostile_mobs"),
-		BOSS_MOBS("boss_mobs");
+		BOSS_MOBS("boss_mobs"),
+		CHARGED_CREEPER_VANILLA_HEADS("charged_creeper_vanilla_heads");
 
 		private final String literal;
 
@@ -74,6 +78,7 @@ public final class MobRateGroups {
 			case TAMEABLE_ANIMALS -> addIfEligible(out, TAMEABLE_ANIMALS, eligible);
 			case HOSTILE_MOBS -> addHostile(out, eligible);
 			case BOSS_MOBS -> addBosses(out, eligible);
+			case CHARGED_CREEPER_VANILLA_HEADS -> addIfEligible(out, HeadRateDefaults.chargedCreeperVanillaHeadMobs(), eligible);
 		}
 		out.sort(Comparator.comparing(Identifier::toString));
 		return out;

@@ -1,5 +1,6 @@
 package net.berkle.naturalmobdrops.data;
 
+import java.util.ArrayList;
 import java.util.Set;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -13,19 +14,32 @@ import net.minecraft.world.entity.MobCategory;
 import net.berkle.naturalmobdrops.ModConstants;
 
 /**
- * Mob-head base permille: derived from egg bases (~10× rarer), minimum 1‰ when egg base &gt; 0.
- * Vanilla block skulls that in survival normally require a charged creeper use base 0‰ so kills do not bypass that
- * (moderators can still raise rates per mob or group). Dragon head is excluded (boss drop, not creeper-only).
+ * Mob-head base permille matches the vanilla 26.1.2 wither skeleton skull unenchanted chance
+ * ({@link ModConstants#WITHER_SKELETON_SKULL_PERMILLE}). Mobs whose unique block skull already drops from a charged
+ * creeper (see {@code data/minecraft/loot_table/charged_creeper/root.json}) still use that base, but extra NMD heads
+ * are gated off until the charged-creeper vanilla-head group is enabled.
  * {@link #applyDefaults} assigns a base rate for every entity type except {@code minecraft:player} (player victim
  * heads are world on/off via saved data, not permille).
  */
 public final class HeadRateDefaults {
 
 	/**
-	 * Minecraft entity ids whose vanilla block skull is normally obtained via charged creeper (same coverage as
-	 * {@code MobHeadItems} vanilla skull mapping), excluding {@code ender_dragon}.
+	 * Entity ids that vanilla charged creepers drop a unique head for in 26.1.2
+	 * ({@code data/minecraft/loot_table/charged_creeper/root.json}): piglin, creeper, skeleton, wither skeleton, zombie.
 	 */
-	private static final Set<Identifier> CHARGED_CREEPER_STYLE_VANILLA_SKULL_MOBS = Set.of(
+	private static final Set<Identifier> CHARGED_CREEPER_VANILLA_HEAD_MOBS = Set.of(
+		Identifier.fromNamespaceAndPath("minecraft", "piglin"),
+		Identifier.fromNamespaceAndPath("minecraft", "creeper"),
+		Identifier.fromNamespaceAndPath("minecraft", "skeleton"),
+		Identifier.fromNamespaceAndPath("minecraft", "wither_skeleton"),
+		Identifier.fromNamespaceAndPath("minecraft", "zombie")
+	);
+
+	/**
+	 * Pre-26.1.2-alignment NMD set that zeroed family stand-ins for vanilla skulls (husk, stray, …), used only to
+	 * migrate stored 0‰ defaults.
+	 */
+	private static final Set<Identifier> LEGACY_CHARGED_CREEPER_STYLE_SKULL_MOBS = Set.of(
 		Identifier.fromNamespaceAndPath("minecraft", "zombie"),
 		Identifier.fromNamespaceAndPath("minecraft", "husk"),
 		Identifier.fromNamespaceAndPath("minecraft", "drowned"),
@@ -43,35 +57,36 @@ public final class HeadRateDefaults {
 	private HeadRateDefaults() {
 	}
 
-	public static boolean isChargedCreeperStyleVanillaSkull(Identifier entityId) {
-		return CHARGED_CREEPER_STYLE_VANILLA_SKULL_MOBS.contains(entityId);
+	public static boolean isChargedCreeperVanillaHead(Identifier entityId) {
+		return CHARGED_CREEPER_VANILLA_HEAD_MOBS.contains(entityId);
+	}
+
+	public static Set<Identifier> chargedCreeperVanillaHeadMobs() {
+		return CHARGED_CREEPER_VANILLA_HEAD_MOBS;
 	}
 
 	public static int baseFor(Identifier entityId, MobCategory category) {
-		if (isChargedCreeperStyleVanillaSkull(entityId)) {
-			return 0;
-		}
-		return scaleEggToHead(EggRateDefaults.baseFor(entityId, category));
+		return ModConstants.WITHER_SKELETON_SKULL_PERMILLE;
 	}
 
 	/**
-	 * One-time alignment for worlds saved before charged-creeper skulls used 0‰ base: if stored still equals the old
-	 * scaled-from-egg default, replace with the current base (0‰).
+	 * Worlds saved with category-tier or charged-creeper-family 0‰ head defaults: replace stored values that still
+	 * match those old bases with the current wither-skull permille.
 	 */
-	public static boolean migrateLegacyChargedCreeperSkullHeadBases(Object2IntOpenHashMap<Identifier> headRates) {
+	public static boolean migrateLegacyBases(Object2IntOpenHashMap<Identifier> headRates) {
 		boolean dirty = false;
-		for (Identifier id : CHARGED_CREEPER_STYLE_VANILLA_SKULL_MOBS) {
-			if (!headRates.containsKey(id)) {
+		for (Identifier id : new ArrayList<>(headRates.keySet())) {
+			if (ModConstants.PLAYER_ENTITY_TYPE_ID.equals(id)) {
 				continue;
 			}
 			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id).map(Holder::value).orElse(null);
 			if (type == null) {
 				continue;
 			}
-			int legacyScaled = scaleEggToHead(EggRateDefaults.baseFor(id, type.getCategory()));
-			int stored = headRates.getInt(id);
-			if (stored == legacyScaled && legacyScaled != 0) {
-				headRates.put(id, baseFor(id, type.getCategory()));
+			int legacy = legacyBaseFor(id, type.getCategory());
+			int now = baseFor(id, type.getCategory());
+			if (headRates.getInt(id) == legacy && legacy != now) {
+				headRates.put(id, now);
 				dirty = true;
 			}
 		}
@@ -87,6 +102,13 @@ public final class HeadRateDefaults {
 			}
 			out.put(id, baseFor(id, type.getCategory()));
 		}
+	}
+
+	private static int legacyBaseFor(Identifier entityId, MobCategory category) {
+		if (LEGACY_CHARGED_CREEPER_STYLE_SKULL_MOBS.contains(entityId)) {
+			return 0;
+		}
+		return scaleEggToHead(EggRateDefaults.legacyCategoryBaseFor(entityId, category));
 	}
 
 	private static int scaleEggToHead(int eggPermille) {

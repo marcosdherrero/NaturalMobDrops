@@ -11,6 +11,12 @@ public final class ModConstants {
 	/** Permille scale: 1000 = 100% chance. */
 	public static final int PERMILLE_MAX = 1000;
 
+	/**
+	 * Vanilla 26.1.2 wither skeleton skull chance when unenchanted ({@code random_chance_with_enchanted_bonus}
+	 * {@code unenchanted_chance} 0.025). NMD does not apply Looting; {@code experience_modifier} is the optional bonus.
+	 */
+	public static final int WITHER_SKELETON_SKULL_PERMILLE = 25;
+
 	/** Max multiplier for {@code change_drop_rate} (0 = never, 1 = natural, 5 = 5× natural). */
 	public static final int DROP_RATE_MULTIPLIER_MAX = 5;
 

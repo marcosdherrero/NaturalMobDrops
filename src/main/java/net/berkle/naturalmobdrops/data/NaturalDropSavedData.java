@@ -46,6 +46,7 @@ public class NaturalDropSavedData extends SavedData {
 		Codec.BOOL.optionalFieldOf("DragonDropsElytra", false).forGetter(NaturalDropSavedData::isDragonDropsElytra),
 		Codec.BOOL.optionalFieldOf("DragonDropsNewEgg", false).forGetter(NaturalDropSavedData::isDragonDropsNewEgg),
 		Codec.BOOL.optionalFieldOf("DragonDropsHeads", false).forGetter(NaturalDropSavedData::isDragonDropsHeads),
+		Codec.BOOL.optionalFieldOf("ChargedCreeperVanillaHeads", false).forGetter(NaturalDropSavedData::isChargedCreeperVanillaHeads),
 		Codec.unboundedMap(Identifier.CODEC, Codec.INT).optionalFieldOf("EggRates", Map.of()).forGetter(NaturalDropSavedData::eggRatesAsMap),
 		Codec.unboundedMap(Identifier.CODEC, Codec.INT).optionalFieldOf("HeadRates", Map.of()).forGetter(NaturalDropSavedData::headRatesAsMap),
 		Codec.unboundedMap(Identifier.CODEC, ITEM_RATE_MAP_CODEC).optionalFieldOf("LootItemRates", Map.of()).forGetter(NaturalDropSavedData::lootItemRatesAsMap)
@@ -64,6 +65,7 @@ public class NaturalDropSavedData extends SavedData {
 	private boolean dragonDropsElytra;
 	private boolean dragonDropsNewEgg;
 	private boolean dragonDropsHeads;
+	private boolean chargedCreeperVanillaHeads;
 	private final Object2IntOpenHashMap<Identifier> eggRates = new Object2IntOpenHashMap<>();
 	private final Object2IntOpenHashMap<Identifier> headRates = new Object2IntOpenHashMap<>();
 	/** Per mob → per item quantity multipliers (0–5). Absent means natural (1×). */
@@ -76,6 +78,7 @@ public class NaturalDropSavedData extends SavedData {
 		this.dragonDropsElytra = false;
 		this.dragonDropsNewEgg = false;
 		this.dragonDropsHeads = false;
+		this.chargedCreeperVanillaHeads = false;
 		EggRateDefaults.applyDefaults(eggRates);
 		HeadRateDefaults.applyDefaults(headRates);
 	}
@@ -87,6 +90,7 @@ public class NaturalDropSavedData extends SavedData {
 		boolean dragonDropsElytra,
 		boolean dragonDropsNewEgg,
 		boolean dragonDropsHeads,
+		boolean chargedCreeperVanillaHeads,
 		Object2IntOpenHashMap<Identifier> eggRates,
 		Object2IntOpenHashMap<Identifier> headRates,
 		Map<Identifier, Object2IntOpenHashMap<Identifier>> lootItemRates
@@ -97,6 +101,7 @@ public class NaturalDropSavedData extends SavedData {
 		this.dragonDropsElytra = dragonDropsElytra;
 		this.dragonDropsNewEgg = dragonDropsNewEgg;
 		this.dragonDropsHeads = dragonDropsHeads;
+		this.chargedCreeperVanillaHeads = chargedCreeperVanillaHeads;
 		this.eggRates.putAll(eggRates);
 		this.headRates.putAll(headRates);
 		for (var e : lootItemRates.entrySet()) {
@@ -113,6 +118,7 @@ public class NaturalDropSavedData extends SavedData {
 		boolean dragonDropsElytra,
 		boolean dragonDropsNewEgg,
 		boolean dragonDropsHeads,
+		boolean chargedCreeperVanillaHeads,
 		Map<Identifier, Integer> eggFromDisk,
 		Map<Identifier, Integer> headFromDisk,
 		Map<Identifier, Map<Identifier, Integer>> lootItemFromDisk
@@ -159,6 +165,8 @@ public class NaturalDropSavedData extends SavedData {
 			if (eggs.isEmpty()) {
 				EggRateDefaults.applyDefaults(eggs);
 				dirty = true;
+			} else if (EggRateDefaults.migrateLegacyCategoryBases(eggs)) {
+				dirty = true;
 			}
 		}
 
@@ -172,11 +180,9 @@ public class NaturalDropSavedData extends SavedData {
 			if (heads.isEmpty()) {
 				HeadRateDefaults.applyDefaults(heads);
 				dirty = true;
+			} else if (HeadRateDefaults.migrateLegacyBases(heads)) {
+				dirty = true;
 			}
-		}
-
-		if (!heads.isEmpty() && HeadRateDefaults.migrateLegacyChargedCreeperSkullHeadBases(heads)) {
-			dirty = true;
 		}
 
 		if (heads.containsKey(ModConstants.PLAYER_ENTITY_TYPE_ID)) {
@@ -191,6 +197,7 @@ public class NaturalDropSavedData extends SavedData {
 			dragonDropsElytra,
 			dragonDropsNewEgg,
 			dragonDropsHeads,
+			chargedCreeperVanillaHeads,
 			eggs,
 			heads,
 			lootItems
@@ -317,6 +324,15 @@ public class NaturalDropSavedData extends SavedData {
 		setDirty(true);
 	}
 
+	public boolean isChargedCreeperVanillaHeads() {
+		return chargedCreeperVanillaHeads;
+	}
+
+	public void setChargedCreeperVanillaHeads(boolean chargedCreeperVanillaHeads) {
+		this.chargedCreeperVanillaHeads = chargedCreeperVanillaHeads;
+		setDirty(true);
+	}
+
 	/** Permille used for egg rolls when a killer is credited; adds the killer's experience level when {@link #isExperienceModifier()} is true. */
 	public int effectiveEggPermille(Identifier entityId, MobCategory category, @Nullable ServerPlayer killer) {
 		return permilleWithExperienceBonus(getEggPermille(entityId, category), killer);
@@ -324,7 +340,11 @@ public class NaturalDropSavedData extends SavedData {
 
 	/** Permille used for mob-head rolls when {@code killer} is credited; adds experience level when the modifier is on. */
 	public int effectiveHeadPermille(Identifier entityId, MobCategory category, @Nullable ServerPlayer killer) {
-		return permilleWithExperienceBonus(getHeadPermille(entityId, category), killer);
+		int basePermille = getHeadPermille(entityId, category);
+		if (basePermille <= 0) {
+			return 0;
+		}
+		return permilleWithExperienceBonus(basePermille, killer);
 	}
 
 	private int permilleWithExperienceBonus(int basePermille, @Nullable ServerPlayer killer) {
@@ -373,6 +393,9 @@ public class NaturalDropSavedData extends SavedData {
 	}
 
 	public int getHeadPermille(Identifier entityId, MobCategory category) {
+		if (HeadRateDefaults.isChargedCreeperVanillaHead(entityId) && !chargedCreeperVanillaHeads) {
+			return 0;
+		}
 		if (headRates.containsKey(entityId)) {
 			return headRates.getInt(entityId);
 		}
