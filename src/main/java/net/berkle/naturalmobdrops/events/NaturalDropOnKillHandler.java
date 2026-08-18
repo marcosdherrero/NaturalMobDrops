@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -66,7 +67,7 @@ public final class NaturalDropOnKillHandler {
 		}
 
 		tryRollEgg(level, entity, data, id, type, killer, eggItem);
-		if (type != EntityType.ENDER_DRAGON) {
+		if (type != EntityTypes.ENDER_DRAGON) {
 			tryRollHead(level, entity, data, id, type, killer);
 		}
 	}
@@ -81,7 +82,7 @@ public final class NaturalDropOnKillHandler {
 		if (!data.isDragonDropsHeads()) {
 			return;
 		}
-		Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ENDER_DRAGON);
+		Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(EntityTypes.ENDER_DRAGON);
 		if (id == null || !MobHeadItems.hasLinkedHead(id)) {
 			return;
 		}
@@ -89,7 +90,7 @@ public final class NaturalDropOnKillHandler {
 		if (killer == null) {
 			return;
 		}
-		int permille = data.effectiveHeadPermille(id, EntityType.ENDER_DRAGON.getCategory(), killer);
+		int permille = data.effectiveHeadPermille(id, EntityTypes.ENDER_DRAGON.getCategory(), killer);
 		if (permille <= 0) {
 			return;
 		}
@@ -135,7 +136,7 @@ public final class NaturalDropOnKillHandler {
 	}
 
 	private static boolean dragonHeadPermilleAllowed(EntityType<?> type, NaturalDropSavedData data) {
-		if (type != EntityType.ENDER_DRAGON) {
+		if (type != EntityTypes.ENDER_DRAGON) {
 			return true;
 		}
 		return data.isDragonDropsHeads();
@@ -172,7 +173,7 @@ public final class NaturalDropOnKillHandler {
 	}
 
 	private static void tryRollHead(ServerLevel level, LivingEntity entity, NaturalDropSavedData data, Identifier id, EntityType<?> type, ServerPlayer killingPlayer) {
-		if (type == EntityType.ENDER_DRAGON) {
+		if (type == EntityTypes.ENDER_DRAGON) {
 			return;
 		}
 		if (!MobHeadItems.hasLinkedHead(id)) {
