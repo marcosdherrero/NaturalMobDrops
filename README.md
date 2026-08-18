@@ -4,7 +4,7 @@
 
 # Natural Mob Drops
 
-Fabric mod for **Minecraft Java 26.2** — natural spawn-egg and mob-head drops on player-credited kills, optional silk-touch spawner drops, and configurable Ender Dragon podium rewards.
+Fabric mod for **Minecraft Java 26.2** — natural spawn-egg and mob-head drops on player-credited kills, optional silk-touch spawner drops, and configurable Ender Dragon podium rewards. Version history: [Changelog](CHANGELOG.md).
 
 ## Requirements
 
@@ -23,6 +23,10 @@ Output JAR: `build/libs/naturalmobdrops-1.0.1-Minecraft26.2.jar`
 ## In-game
 
 Command root: `/naturalmobdrops` (see `/naturalmobdrops help`).
+
+## Changelog
+
+Player and developer notes for 1.0.0–1.0.1 and the Minecraft 26.1.2 → 26.2 retarget: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
