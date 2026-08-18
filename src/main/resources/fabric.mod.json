@@ -1,9 +1,9 @@
-{
+﻿{
 	"schemaVersion": 1,
 	"id": "naturalmobdrops",
 	"version": "${version}",
 	"name": "Natural Mob Drops",
-	"description": "Natural spawn-egg and mob-head drops on player kills, with optional silk-touch spawner drops. Targets Minecraft Java 26.1.2.",
+	"description": "Natural spawn-egg and mob-head drops on player kills, with optional silk-touch spawner drops. Targets Minecraft Java 26.2.",
 	"authors": [
 		"Berkle"
 	],
@@ -23,8 +23,8 @@
 		]
 	},
 	"depends": {
-		"fabricloader": ">=0.19.2",
-		"minecraft": "~26.1.2",
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
 		"java": ">=25",
 		"fabric-api": "*"
 	}
